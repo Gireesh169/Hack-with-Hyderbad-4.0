@@ -74,6 +74,9 @@ public class JwtService {
     }
 
     private static SecretKey deriveHmacKey(String secret) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET environment variable must be configured");
+        }
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256")
                     .digest(secret.getBytes(StandardCharsets.UTF_8));

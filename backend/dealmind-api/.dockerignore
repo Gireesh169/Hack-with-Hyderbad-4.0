@@ -1,0 +1,11 @@
+target/
+.env
+.env.*
+!.env.example
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+*.log
+.DS_Store
