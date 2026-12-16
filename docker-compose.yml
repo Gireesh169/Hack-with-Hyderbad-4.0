@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dealmind-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dealmind}
+      POSTGRES_USER: ${POSTGRES_USER:-dealmind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dealmind_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - dealmind_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dealmind} -d ${POSTGRES_DB:-dealmind}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build:
+      context: ./ai-service
+    container_name: dealmind-ai-service
+    env_file:
+      - ./ai-service/.env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend/dealmind-api
+    container_name: dealmind-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-dealmind}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-dealmind}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-dealmind_dev_password}
+      AI_SERVICE_BASE_URL: http://ai-service:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: dealmind-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  dealmind_pgdata:
